@@ -1,4 +1,4 @@
-FROM oven/bun:1.3-slim
+FROM oven/bun:1.3-alpine
 
 WORKDIR /app
 
@@ -15,5 +15,5 @@ ENV TZ=America/Sao_Paulo
 CMD ["bun", "run", "src/cli.ts", "track"]
 
 # executa app sem privilegio (DS-0002)
-RUN groupadd -g 10001 app && useradd -u 10001 -m -g app -s /bin/sh app
+RUN addgroup -g 10001 app && adduser -u 10001 -D -G app -s /bin/sh app
 USER app
