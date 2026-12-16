@@ -28,7 +28,15 @@ test("findMatchId: matches team names in matches payload", async () => {
 
 test("findMatchId: survives corrupted cache entry without throwing", async () => {
   cachePut("fotmob:/matches/20260699", "{ corrupt json");
-  // findMatchId fetches over network or returns null, does not crash on corrupt cache
-  const matchId = await findMatchId("2026-06-99", "Brazil", "Argentina").catch(() => null);
-  expect(matchId).toBeNull();
+  // A corrupt cache entry forces a refetch. Stub the network so the outcome does not
+  // depend on how www.fotmob.com answers the CI runner: the source is down, nothing
+  // stale is usable, so findMatchId must return null instead of throwing.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response("unavailable", { status: 503 })) as unknown as typeof fetch;
+  try {
+    const matchId = await findMatchId("2026-06-99", "Brazil", "Argentina");
+    expect(matchId).toBeNull();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
