@@ -43,6 +43,10 @@ test("operational repository & alerts: detects 5 consecutive errors and recovery
     activeSubsystemIncidents: [] as string[],
   };
 
+  // O banco operacional e compartilhado entre os testes: comeca com um sucesso
+  // para zerar qualquer sequencia de erros deixada por outro arquivo de teste.
+  recordOperationalEvent({ subsystem: "fotmob", operation: "matches", outcome: "ok", latencyMs: 50 });
+
   // Simulate 4 errors: should not alert yet
   for (let i = 0; i < 4; i++) {
     recordOperationalEvent({ subsystem: "fotmob", operation: "matches", outcome: "error", latencyMs: 200 });
