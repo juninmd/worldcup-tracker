@@ -30,7 +30,7 @@ test("operational repository: empty window is explicit", () => {
 
 test("operational repository & alerts: detects 5 consecutive errors and recovery without duplicate spam", async () => {
   const { recordOperationalEvent, consecutiveErrors } = await import("../src/db.ts");
-  const { checkSourceHealthAlerts, MONITORED_SUBSYSTEMS } = await import("../src/operations.ts");
+  const { checkSourceHealthAlerts } = await import("../src/operations.ts");
   const mockState = {
     postedGoals: [] as string[],
     prematchPosted: [] as string[],
@@ -43,13 +43,9 @@ test("operational repository & alerts: detects 5 consecutive errors and recovery
     activeSubsystemIncidents: [] as string[],
   };
 
-  // The module-level DB is shared by every test file in the same `bun test` process,
-  // so earlier tests may already have left errors for these subsystems (e.g. the FotMob
-  // corrupted-cache test records a failed fetch). Start from a healthy baseline so the
-  // counts below only reflect this test's events.
-  for (const subsystem of MONITORED_SUBSYSTEMS) {
-    recordOperationalEvent({ subsystem, operation: "baseline", outcome: "ok", latencyMs: 0 });
-  }
+  // O banco operacional e compartilhado entre os testes: comeca com um sucesso
+  // para zerar qualquer sequencia de erros deixada por outro arquivo de teste.
+  recordOperationalEvent({ subsystem: "fotmob", operation: "matches", outcome: "ok", latencyMs: 50 });
 
   // Simulate 4 errors: should not alert yet
   for (let i = 0; i < 4; i++) {
