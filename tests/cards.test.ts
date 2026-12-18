@@ -2,6 +2,7 @@ import { expect, test, mock } from "bun:test";
 
 const mockEvents = [
   { idEvent: "event1", strHomeTeam: "Brazil", strAwayTeam: "Argentina" },
+  { idEvent: "event404", strHomeTeam: "Japan", strAwayTeam: "Ghana" },
 ];
 
 const mockCards = [
@@ -12,7 +13,9 @@ const mockCards = [
 
 mock.module("../src/sportsdb.ts", () => ({
   mergedSeasonEvents: () => Promise.resolve(mockEvents),
-  cardEvents: () => Promise.resolve(mockCards),
+  cardEvents: (id: string) => id === "event404"
+    ? Promise.reject(new Error("FIFA 404 on /timelines/event404"))
+    : Promise.resolve(mockCards),
   isFinished: () => true,
   isLive: () => false,
 }));
@@ -38,4 +41,10 @@ test("fmtCards: renders empty state and player rows", () => {
   const out = fmtCards([{ player: "Casemiro", team: "Brazil", yellow: 2, red: 0 }]);
   expect(out).toContain("Casemiro");
   expect(out).toContain("🟨x2");
+});
+
+test("topCards: one timeline failure skips that match instead of failing the ranking", async () => {
+  const list = await topCards();
+  expect(list.some((c) => c.player === "Otamendi")).toBe(true);
+  expect(list.some((c) => c.player === "Casemiro")).toBe(true);
 });
