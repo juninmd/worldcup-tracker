@@ -26,14 +26,23 @@ import { buildLeakFreeBacktest, evaluatePredictions, fmtModelMetrics } from "./m
 import { evaluatedPredictionSnapshots, settlePredictionSnapshot } from "./db.ts";
 import { brazilMetrics, fmtBrazilMetrics } from "./brazil.ts";
 import { checkSourceHealthAlerts, fmtOperationalStatus, runtimeStatus } from "./operations.ts";
+import { TOPIC_CONFIG } from "./news.ts";
+import { LEAGUES_CONFIG } from "./leagues.ts";
 
 function todayBRT(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
+const USAGE = "commands: menu [date] | track | homologate [date|forecast|full|telegram-dry-run] [--send] | predict <H> <A> | champion | forecast [--send] | metrics | brazil | 2030 [--send] | status | scorers [--send] | cards [--send] | venues [--send] | squad <team> [--send] | trivia [--send] | goaltimes [--send] | live [--send] | highlights [--send] | h2h <A> <B> [--send] | streaks [--send] | confederations [--send] | info [--send] | details <team> | analysis <team> [--send] | standings [--send] | bracket [--send] | news [topic] [--send] | table [league] [--send] | selecao [--send]";
 
 switch (cmd) {
+  case undefined:
+  case "help":
+  case "--help":
+  case "-h":
+    console.log(USAGE);
+    break;
   case "menu": {
     await postDailyMenu(rest[0] ?? todayBRT());
     console.log("Daily menu sent.");
@@ -87,9 +96,13 @@ switch (cmd) {
   }
   case "squad":
   case "elenco": {
-    const q = rest.filter((r) => r !== "--send").join(" ");
+    const q = rest.filter((r) => r !== "--send").join(" ").trim();
     if (!q) { console.error("usage: squad <team> [--send]"); process.exitCode = 1; break; }
-    if (rest.includes("--send")) { await postSquad(q); console.log("Squad sent."); break; }
+    if (rest.includes("--send")) {
+      try { await postSquad(q); console.log("Squad sent."); }
+      catch (err) { console.error((err as Error).message); process.exitCode = 1; }
+      break;
+    }
     const team = await findTeamId(q);
     if (!team) { console.error(`no team matching "${q}"`); process.exitCode = 1; break; }
     console.log(fmtSquad(team.name, await squadPlayers(team.id)));
@@ -147,7 +160,8 @@ switch (cmd) {
     break;
   }
   case "details": {
-    const q = (rest[0] ?? "").toLowerCase();
+    const q = (rest[0] ?? "").trim().toLowerCase();
+    if (!q) { console.error("usage: details <team>"); process.exitCode = 1; break; }
     const e = (await mergedSeasonEvents()).find((x) => x.strEvent.toLowerCase().includes(q));
     if (!e) { console.error(`no event matching "${rest[0]}"`); process.exitCode = 1; break; }
     await postDetails(e);
@@ -162,7 +176,8 @@ switch (cmd) {
   case "analysis":
   case "analise": {
     const send = rest[rest.length - 1] === "--send";
-    const q = (send ? rest.slice(0, -1) : rest).join(" ").toLowerCase();
+    const q = (send ? rest.slice(0, -1) : rest).join(" ").trim().toLowerCase();
+    if (!q) { console.error("usage: analysis <team> [--send]"); process.exitCode = 1; break; }
     const e = (await mergedSeasonEvents()).find((x) => x.strEvent.toLowerCase().includes(q));
     if (!e) { console.error(`no event matching "${q}"`); process.exitCode = 1; break; }
     if (send) {
@@ -260,7 +275,13 @@ switch (cmd) {
   case "noticias": {
     const { fetchNews, fmtNews, postNews } = await import("./news.ts");
     const send = rest.includes("--send");
-    const topic = (rest.find((r) => r !== "--send") ?? "selecao") as any;
+    const topicRaw = rest.find((r) => r !== "--send") ?? "selecao";
+    if (!(topicRaw in TOPIC_CONFIG)) {
+      console.error(`unknown news topic: ${topicRaw} (valid: ${Object.keys(TOPIC_CONFIG).join(", ")})`);
+      process.exitCode = 1;
+      break;
+    }
+    const topic = topicRaw as keyof typeof TOPIC_CONFIG;
     if (send) {
       await postNews(topic);
       console.log(`News sent: ${topic}`);
@@ -274,7 +295,13 @@ switch (cmd) {
   case "liga": {
     const { fetchLeagueTable, fmtLeagueTable, postLeagueTable } = await import("./leagues.ts");
     const send = rest.includes("--send");
-    const league = (rest.find((r) => r !== "--send") ?? "brasileirao") as any;
+    const leagueRaw = rest.find((r) => r !== "--send") ?? "brasileirao";
+    if (!(leagueRaw in LEAGUES_CONFIG)) {
+      console.error(`unknown league: ${leagueRaw} (valid: ${Object.keys(LEAGUES_CONFIG).join(", ")})`);
+      process.exitCode = 1;
+      break;
+    }
+    const league = leagueRaw as keyof typeof LEAGUES_CONFIG;
     if (send) {
       await postLeagueTable(league);
       console.log(`League table sent: ${league}`);
@@ -296,6 +323,7 @@ switch (cmd) {
     break;
   }
   default:
-    console.log("commands: menu [date] | track | homologate [date|forecast|full|telegram-dry-run] [--send] | predict <H> <A> | champion | forecast [--send] | metrics | brazil | 2030 [--send] | status | scorers [--send] | cards [--send] | venues [--send] | squad <team> [--send] | trivia [--send] | goaltimes [--send] | live [--send] | highlights [--send] | h2h <A> <B> [--send] | streaks [--send] | confederations [--send] | info [--send] | details <team> | analysis <team> [--send] | standings [--send] | bracket [--send] | news [topic] [--send] | table [league] [--send] | selecao [--send]");
-    console.log("merged events:", (await mergedSeasonEvents()).length);
+    console.error(`unknown command: ${cmd}`);
+    console.error(USAGE);
+    process.exitCode = 1;
 }

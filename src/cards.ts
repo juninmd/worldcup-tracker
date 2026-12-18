@@ -16,12 +16,16 @@ export async function topCards(): Promise<CardTally[]> {
   const played = all.filter((e) => isFinished(e) || isLive(e));
   const tally = new Map<string, CardTally>();
 
-  const allCards = await Promise.all(
+  const allCards = await Promise.allSettled(
     played.map((e) => cardEvents(e.idEvent))
   );
 
-  for (const cards of allCards) {
-    for (const c of cards) {
+  for (const result of allCards) {
+    if (result.status === "rejected") {
+      console.error("cards: timeline failed:", (result.reason as Error)?.message ?? result.reason);
+      continue;
+    }
+    for (const c of result.value) {
       if (!c.strPlayer) continue;
       const team = c.strTeam ?? "";
       const key = `${c.strPlayer}|${team}`;

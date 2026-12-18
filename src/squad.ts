@@ -27,7 +27,7 @@ export function fmtSquad(teamName: string, players: LineupPlayer[]): string {
 
 export async function postSquad(query: string): Promise<LineupPlayer[]> {
   const team = await findTeamId(query);
-  if (!team) { console.error(`no team matching "${query}"`); return []; }
+  if (!team) throw new Error(`no team matching "${query}"`);
   const players = await squadPlayers(team.id);
   const msg = fmtSquad(team.name, players);
   if (!msg) return players;
