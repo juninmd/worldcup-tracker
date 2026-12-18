@@ -2,6 +2,7 @@ import { isFinished, isLive, mergedSeasonEvents, timeline, findPlayer } from "./
 import { flag } from "./format.ts";
 import { sendMessage, sendPhoto } from "./telegram.ts";
 import { scorersChartUrl } from "./charts.ts";
+import { mapConcurrent } from "./concurrency.ts";
 
 export interface Scorer {
   player: string;
@@ -19,12 +20,15 @@ export async function topScorers(): Promise<Scorer[]> {
   const played = all.filter((e) => isFinished(e) || isLive(e));
   const tally = new Map<string, Scorer>();
 
-  for (const e of played) {
+  // Bounded concurrency keeps cold-cache latency low without bursting the free FIFA API.
+  const goalLists = await mapConcurrent(played, 6, (e) =>
     // One match's timeline outage must not wipe the whole table (and the daily menu with it).
-    const goals = await timeline(e.idEvent).catch((err: Error) => {
+    timeline(e.idEvent).catch((err: Error) => {
       console.error(`scorers: timeline ${e.idEvent} failed:`, err.message);
       return [];
-    });
+    }),
+  );
+  for (const goals of goalLists) {
     for (const g of goals) {
       if (!isGoal(g) || !g.strPlayer) continue;
       const team = g.strTeam ?? "";

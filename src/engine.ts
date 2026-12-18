@@ -124,7 +124,7 @@ export async function postDailyMenu(date: string): Promise<void> {
   // Each of these is a self-contained "bonus" broadcast — a transient failure in
   // one (a flaky fetch, a Telegram hiccup) must not swallow the rest of the menu.
   const sections: [string, () => Promise<unknown>][] = [
-    ["standings", () => postStandings()],
+    ["standings", () => postStandings(projection)],
     ["analysis charts", () => postAnalysisCharts(champ, all, today, preds)],
     ["tournament projection", () => postTournamentProjection(projection)],
     ["cards", () => postTopCards()],
