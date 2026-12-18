@@ -4,7 +4,7 @@ import { isFinished } from "./sportsdb.ts";
 import { flag } from "./format.ts";
 import { sendMessage, sendPhoto } from "./telegram.ts";
 import { standingsChartUrl } from "./charts.ts";
-import { tournamentProjection, type ProjectedTeam } from "./tournament.ts";
+import { tournamentProjection, type ProjectedTeam, type TournamentProjection } from "./tournament.ts";
 
 const num = (v: string | null | undefined) => Number(v ?? 0) || 0;
 const FULL_FIELD = 48;
@@ -98,17 +98,35 @@ function projectedToRows(groups: Map<string, ProjectedTeam[]>): TableRow[] {
     })));
 }
 
-export async function currentStandingsRows(): Promise<TableRow[]> {
-  const rows = await leagueTable();
-  if (rows.length >= FULL_FIELD) return rows;
-  return projectedToRows((await tournamentProjection()).groups);
+export interface CurrentStandings {
+  rows: TableRow[];
+  /** Number of rows the FIFA API returned when the table is incomplete. */
+  partialApiRows: number | null;
+  projection?: TournamentProjection;
 }
 
-export async function fmtCurrentStandings(): Promise<string> {
+/** Resolve the current table once: real FIFA rows when complete, otherwise a
+ *  projection (reusing a precomputed projection when the caller already has one). */
+export async function currentStandings(projection?: TournamentProjection): Promise<CurrentStandings> {
   const rows = await leagueTable();
-  if (rows.length >= FULL_FIELD) return fmtStandings(rows);
-  const projected = projectedToRows((await tournamentProjection()).groups);
-  return `${fmtStandings(projected)}\n\n_API parcial (${rows.length}/${FULL_FIELD}); usando projeção com resultados recentes._`;
+  if (rows.length >= FULL_FIELD) return { rows, partialApiRows: null, projection };
+  const resolved = projection ?? await tournamentProjection();
+  return { rows: projectedToRows(resolved.groups), partialApiRows: rows.length, projection: resolved };
+}
+
+export async function currentStandingsRows(projection?: TournamentProjection): Promise<TableRow[]> {
+  return (await currentStandings(projection)).rows;
+}
+
+function fmtCurrentStandingsSnapshot(snapshot: CurrentStandings): string {
+  const base = fmtStandings(snapshot.rows);
+  return snapshot.partialApiRows === null
+    ? base
+    : `${base}\n\n_API parcial (${snapshot.partialApiRows}/${FULL_FIELD}); usando projeção com resultados recentes._`;
+}
+
+export async function fmtCurrentStandings(projection?: TournamentProjection): Promise<string> {
+  return fmtCurrentStandingsSnapshot(await currentStandings(projection));
 }
 
 /** Projected qualifiers: top 2 of each group by current standings. */
@@ -147,10 +165,10 @@ function fmtRealBracket(events: WcEvent[]): string {
   return lines.join("\n");
 }
 
-export async function postStandings(): Promise<void> {
-  const rows = await currentStandingsRows();
-  await sendMessage(await fmtCurrentStandings());
-  const chart = standingsChartUrl(rows);
+export async function postStandings(projection?: TournamentProjection): Promise<void> {
+  const snapshot = await currentStandings(projection);
+  await sendMessage(fmtCurrentStandingsSnapshot(snapshot));
+  const chart = standingsChartUrl(snapshot.rows);
   if (chart) await sendPhoto(chart, "📊 Classificação — Copa do Mundo 2026");
 }
 

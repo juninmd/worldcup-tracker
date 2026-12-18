@@ -57,7 +57,7 @@ cp .env.example .env   # preencha as variáveis de ambiente
 | `LIVE_POLL_INTERVAL_SEC` | Intervalo do loop em segundos enquanto há jogo ao vivo (gols, cartões e VAR mais rápidos). Valores vazios, não numéricos ou ≤ 0 voltam ao padrão. | `20` |
 | `LITELLM_BASE_URL` | URL base do gateway LiteLLM para análise de partidas com IA (usado pelo comando `analysis`). | `https://litellm.antonio-code.duckdns.org/v1` |
 | `LITELLM_API_KEY` | Chave de API para autenticação no gateway LiteLLM. | _Opcional em dev_ |
-| `LITELLM_MODEL` | Identificador do modelo de linguagem a ser chamado via LiteLLM. | `cloud/gpt-oss-120b` |
+| `LITELLM_MODEL` | Identificador do modelo de linguagem chamado via LiteLLM. | `.env.example`: `cloud/gpt-oss-120b` (fallback no código: `cloud/auto`) |
 
 > **Análise com IA:** o comando `analysis` chama o gateway LiteLLM do cluster
 > (`LITELLM_BASE_URL`/`LITELLM_API_KEY`/`LITELLM_MODEL` no `.env`). Os demais
@@ -66,7 +66,7 @@ cp .env.example .env   # preencha as variáveis de ambiente
 ### Homologação (`HOMOLOGATION.md`)
 
 O arquivo `HOMOLOGATION.md` documenta os gates de homologação definitivos da aplicação para produção. Ele estabelece o contrato oficial de integridade dos dados e fontes:
-- Execução dos testes e verificação de tipagem (`bun test` e `bun run tsc --noEmit`).
+- Execução dos testes e verificação de tipagem (`bun test` e `bunx tsc --noEmit`).
 - Validação dos dados esportivos oficiais da FIFA (`bun run src/cli.ts homologate full`).
 - Validação do chaveamento e renderização de diagramas da Copa (`bun run src/cli.ts homologate forecast`).
 - Validação de entrega e formatação de mídia do Telegram em dry-run sem envio real (`bun run src/cli.ts homologate telegram-dry-run`).
@@ -88,47 +88,88 @@ bun run src/cli.ts champion               # ranking de favoritos ao título (std
 bun run src/cli.ts forecast [--send]      # simulação grupos + mata-mata + campeão
 bun run src/cli.ts scorers [--send]       # artilharia (stdout, ou envia ao canal)
 bun run src/cli.ts cards [--send]         # ranking de cartões da edição (stdout, ou envia ao canal)
+bun run src/cli.ts venues [--send]        # público por estádio (alias: estadios)
+bun run src/cli.ts squad <team> [--send]  # elenco oficial FIFA (alias: elenco)
+bun run src/cli.ts trivia [--send]        # curiosidades do elenco (alias: curiosidades)
+bun run src/cli.ts goaltimes [--send]     # gols por faixa de minuto (alias: minutos)
+bun run src/cli.ts live [--send]          # partidas ao vivo agora (alias: aovivo)
+bun run src/cli.ts highlights [--send]    # melhores momentos por jogo (alias: melhores)
+bun run src/cli.ts h2h <A> <B> [--send]   # confronto direto entre duas seleções (alias: confronto)
+bun run src/cli.ts streaks [--send]       # sequências atuais por seleção (alias: sequencias)
+bun run src/cli.ts confederations [--send] # desempenho por confederação FIFA (alias: confederacoes)
+bun run src/cli.ts info [--send]          # informações oficiais da Copa (alias: sobre)
+bun run src/cli.ts standings [--send]     # classificação dos grupos (alias: tabela)
+bun run src/cli.ts bracket [--send]       # chaveamento/mata-mata (alias: mata-mata)
+bun run src/cli.ts simulate               # simulação do mata-mata (alias: simular)
+bun run src/cli.ts oracle [--send]        # oráculo da chave com IA (alias: oraculo)
 bun run src/cli.ts metrics                # métricas de produção + backtest temporal sem leakage
-bun run src/cli.ts brazil                 # raio-X estatístico do Brasil
+bun run src/cli.ts brazil                 # raio-X estatístico do Brasil (alias: brasil)
+bun run src/cli.ts 2030 [--send]          # ciclo da Copa 2030 (alias: ciclo)
 bun run src/cli.ts status                 # SLOs, cache, painel de saúde das fontes e incidentes (alias: ops, saude)
-bun run src/cli.ts news [topic] [--send]      # plantão de notícias (selecao, brasileirao, libertadores, etc.)
-bun run src/cli.ts table [league] [--send]    # classificação (brasileirao, champions, libertadores, premier, etc.)
-bun run src/cli.ts selecao [--send]           # hub 360° da Seleção (próximo jogo, eliminatórias, notícias)
+bun run src/cli.ts news [topic] [--send]      # plantão de notícias (selecao, brasileirao, copadobrasil, libertadores, champions, premier)
+bun run src/cli.ts table [league] [--send]    # classificação (brasileirao, libertadores, champions, premier, laliga, eliminatorias)
+bun run src/cli.ts selecao [--send]           # hub 360° da Seleção (próximo jogo, eliminatórias, notícias) (alias: hub, brasil-hub)
 bun run src/cli.ts details "Brazil vs Morocco"  # escalação completa com fotos + estatísticas no canal
-bun run src/cli.ts analysis "Brazil vs Morocco" [--send]  # análise da partida com IA + mapa de calor
+bun run src/cli.ts analysis "Brazil vs Morocco" [--send]  # análise da partida com IA + mapa de calor (alias: analise)
 bun test                                  # testes do motor de previsão
+bunx tsc --noEmit                         # verificação de tipos
+bun run src/cli.ts --help                 # lista de comandos
 ```
 
 ## Arquitetura
 
 ```
 src/
-  config.ts     env
+  config.ts     env e validação de intervalo
   types.ts      tipos do domínio
+  paths.ts      resolução de caminhos em data/
+  concurrency.ts concorrência limitada (mapConcurrent) para chamadas em lote
+  minute.ts     parse e ordenação de minutos (inclui acréscimos)
   sportsdb.ts   cliente FIFA API (jogos, resultados, live, timeline de gols, escalações, stats)
-  telegram.ts   sendMessage / sendPhoto; envio estrito para gols/escalações com foto
+  fotmob.ts     enriquecimento de partidas (notas/passes/xG) via FotMob
+  news.ts       plantão de notícias RSS ge.globo por campeonato e seleção
+  leagues.ts    classificação e tabelas em tempo real via FotMob API
   elo.ts        ratings Elo (seed + treino sobre resultados reais)
-  predict.ts    modelo Poisson → placar + probabilidades
+  predict.ts    modelo Poisson/Dixon-Coles → placar + probabilidades
   champion.ts   força bruta + ajuste pelas probabilidades Monte Carlo da chave
+  simulate.ts   simulação Monte Carlo do mata-mata
+  tournament.ts projeção do chaveamento (grupos → mata-mata → campeão)
+  cycle.ts      resultados do ciclo anterior para treinar ratings
+  cycle2030.ts  briefing e marcos do ciclo da Copa 2030
+  standings.ts  classificação dos grupos e chaveamento
+  injuries.ts   desfalques e penalidades de escalação
   format.ts     mensagens pt-BR (menu, pré-jogo, gol, fim de jogo)
+  details.ts    escalação, estatísticas e substituições/VAR
   scorers.ts    artilharia da edição
   cards.ts      ranking de cartões da edição
+  goaltimes.ts  distribuição de gols por faixa de minuto
+  h2h.ts        confronto direto entre seleções
+  streaks.ts    sequências atuais (vitórias, invencibilidade, gols)
+  venues.ts     público por estádio
+  trivia.ts     curiosidades do elenco
+  live.ts       partidas ao vivo
+  highlights.ts melhores momentos por jogo
+  confederations.ts desempenho por confederação FIFA
+  tourneyinfo.ts informações oficiais da Copa
+  selecao.ts    hub 360° da Seleção Brasileira (agenda, eliminatórias e notícias)
+  squad.ts      elenco oficial FIFA
+  oracle.ts     oráculo da chave e post-mortem do Brasil com IA
   analysis.ts   análise da partida com IA (LiteLLM do cluster) + mapa de calor de intensidade
   metrics.ts    Brier/Log Loss/RPS/calibração/backtest temporal e recorte do Brasil
   brazil.ts     métricas agregadas da campanha brasileira
+  homologation.ts gates de homologação (FIFA/forecast/telegram dry-run)
   operations.ts saúde do polling/FIFA/Telegram, cache, heartbeat e alertas
   db.ts         cache + snapshots imutáveis de previsão + telemetria operacional em SQLite
-  news.ts       plantão de notícias RSS ge.globo por campeonato e seleção
-  leagues.ts    classificação e tabelas em tempo real via FotMob API
-  selecao.ts    hub 360° da Seleção Brasileira (agenda, eliminatórias e notícias)
+  state.ts      dedup (gols/pré-jogo/fim/cartões/VAR já postados)
   charts.ts     cards PNG via QuickChart (artilharia, cartões, mapa de calor, chave, etc.)
-  state.ts      dedup (gols/pré-jogo/fim já postados)
+  telegram.ts   sendMessage / sendPhoto; envio estrito para gols/escalações com foto
   engine.ts     orquestração: menu, poll ao vivo, replay
   cli.ts        entrypoint
 ```
 
 O `track` usa `data/state.json` para não repetir alertas entre execuções —
-seguro rodar via cron/serviço contínuo.
+seguro rodar via cron/serviço contínuo. Cache de API, telemetria e snapshots
+ficam em `data/wc.db` (SQLite), compartilhado entre execuções e reinícios.
 
 As previsões publicadas são gravadas em `prediction_snapshots` com chave
 `evento + versão do modelo`; uma previsão posterior nunca sobrescreve a primeira.

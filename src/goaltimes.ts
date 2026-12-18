@@ -1,6 +1,7 @@
 import { isFinished, isLive, mergedSeasonEvents, timeline } from "./sportsdb.ts";
 import { parseMinute } from "./minute.ts";
 import { sendMessage } from "./telegram.ts";
+import { mapConcurrent } from "./concurrency.ts";
 
 const isGoal = (tl: { strTimeline: string; strTimelineDetail: string | null }) =>
   /goal/i.test(tl.strTimeline) && !/missed|disallow/i.test(tl.strTimelineDetail ?? "");
@@ -34,8 +35,8 @@ export async function goalTimeDistribution(): Promise<Record<Bucket, number>> {
   const played = all.filter((e) => isFinished(e) || isLive(e));
   const tally = Object.fromEntries(BUCKETS.map((b) => [b, 0])) as Record<Bucket, number>;
 
-  for (const e of played) {
-    const goals = await timeline(e.idEvent);
+  const goalLists = await mapConcurrent(played, 6, (e) => timeline(e.idEvent).catch(() => []));
+  for (const goals of goalLists) {
     for (const g of goals) {
       if (!isGoal(g)) continue;
       tally[bucketOfMinute(g.intTime)]++;
