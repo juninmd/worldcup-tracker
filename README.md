@@ -116,6 +116,37 @@ bunx tsc --noEmit                         # verificação de tipos
 bun run src/cli.ts --help                 # lista de comandos
 ```
 
+## CI e guardrails
+
+Os workflows em `.github/workflows/` chamam os reusable workflows de
+[`juninmd/base-actions`](https://github.com/juninmd/base-actions) via `@main`:
+
+| Workflow | Guardrail (`juninmd/base-actions`) | Gatilhos |
+| :--- | :--- | :--- |
+| `validate.yml` | `reusable-validate.yml@main` — build, lint, testes (`bun test`), audit e segredos no diff do PR | `pull_request`, `push` em `master` |
+| `security.yml` | `reusable-security-scan.yml@main` — Gitleaks + TruffleHog no histórico git | `push` em `master`, `schedule` semanal (pré-existente), `workflow_dispatch` |
+| `sast.yml` | `reusable-sast.yml@main` — TruffleHog, Trivy, Semgrep e zizmor no filesystem atual | `push` em `master`/`main`, `workflow_dispatch` |
+| `comments-scan.yml` | `reusable-comments-scan.yml@main` — segredos em issues, PRs, comentários e reviews | eventos `issue_comment`, `issues`, `pull_request_review`, `pull_request_review_comment` e `workflow_dispatch` (sem cron) |
+| `release-drafter.yml` | `reusable-release-drafter.yml@main` — rascunho de release e labels a partir de Conventional Commits (config em `.github/release-drafter.yml`) | `push` em `master`, `pull_request_target` |
+| `deploy.yml` / `docker.yml` | `reusable-docker-build.yml@main` — build e push da imagem para GHCR | `push` em `master`/`main`, `workflow_dispatch` |
+
+Higiene aplicada em todos os workflows:
+
+- `permissions:` explícito no topo com menor privilégio (`contents: read` por padrão; `packages: write` para build Docker; `issues`/`pull-requests: read` para comments-scan; escrita apenas no release-drafter).
+- `concurrency` com `cancel-in-progress: true` nos workflows acionados por `pull_request`.
+- Nenhuma action de terceiros inline: todos os jobs chamam reusable workflows `@main`; qualquer action futura de terceiro deve ser fixada por SHA de 40 caracteres com a tag em comentário.
+- `comments-scan` roda apenas por evento e `workflow_dispatch`, preservando o custo de Actions (sem cron semanal).
+
+## Evidências
+
+Registro visual das validações e guardrails do repositório:
+
+![Bug fixes e build do container](docs/evidence/sweep-bugs-ci.png)
+
+![Performance e README](docs/evidence/sweep-perf-ui-readme.png)
+
+![Guardrails do base-actions](docs/evidence/base-actions-guardrails.png)
+
 ## Arquitetura
 
 ```

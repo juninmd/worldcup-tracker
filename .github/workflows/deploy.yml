@@ -5,11 +5,12 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   docker:
-    permissions:
-      contents: read
-      packages: write
     uses: juninmd/base-actions/.github/workflows/reusable-docker-build.yml@main
     with:
       image-name: ${{ github.repository }}
