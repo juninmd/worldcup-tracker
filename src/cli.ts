@@ -34,7 +34,7 @@ function todayBRT(): string {
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
-const USAGE = "commands: menu [date] | track | homologate [date|forecast|full|telegram-dry-run] [--send] | predict <H> <A> | champion | forecast [--send] | metrics | brazil | 2030 [--send] | status | scorers [--send] | cards [--send] | venues [--send] | squad <team> [--send] | trivia [--send] | goaltimes [--send] | live [--send] | highlights [--send] | h2h <A> <B> [--send] | streaks [--send] | confederations [--send] | info [--send] | details <team> | analysis <team> [--send] | standings [--send] | bracket [--send] | news [topic] [--send] | table [league] [--send] | selecao [--send]";
+const USAGE = "commands: menu [date] | track | homologate [date|forecast|full|telegram-dry-run] [--send] | predict <H> <A> | champion | forecast [--send] | metrics | performance [team] [--send] | brazil | 2030 [--send] | status | scorers [--send] | cards [--send] | venues [--send] | squad <team> [--send] | trivia [--send] | goaltimes [--send] | live [--send] | highlights [--send] | h2h <A> <B> [--send] | streaks [--send] | confederations [--send] | info [--send] | details <team> | analysis <team> [--send] | standings [--send] | bracket [--send] | news [topic] [--send] | table [league] [--send] | selecao [--send]";
 
 switch (cmd) {
   case undefined:
@@ -250,6 +250,31 @@ switch (cmd) {
     console.log(fmtModelMetrics(evaluatePredictions(production)));
     console.log("\n=== BACKTEST TEMPORAL: torneio ===");
     console.log(fmtModelMetrics(evaluatePredictions(buildLeakFreeBacktest(all))));
+    break;
+  }
+  case "performance":
+  case "desempenho":
+  case "retrospectiva": {
+    const { fmtPerformanceBoard, fmtTeamPerformance, loadPerformanceBoard, loadTeamReport, postPerformance } =
+      await import("./teamperformance.ts");
+    const send = rest.includes("--send");
+    const q = rest.filter((r) => r !== "--send").join(" ").trim();
+    if (send) {
+      if (q) {
+        const report = await loadTeamReport(q);
+        if (!report) { console.error(`no team matching "${q}" in finished matches`); process.exitCode = 1; break; }
+      }
+      await postPerformance(q || undefined);
+      console.log(q ? `Performance sent: ${q}` : "Performance board sent.");
+      break;
+    }
+    if (q) {
+      const report = await loadTeamReport(q);
+      if (!report) { console.error(`no team matching "${q}" in finished matches`); process.exitCode = 1; break; }
+      console.log(fmtTeamPerformance(report.performance, report.matches));
+      break;
+    }
+    console.log(fmtPerformanceBoard(await loadPerformanceBoard()));
     break;
   }
   case "2030":

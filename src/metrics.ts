@@ -50,21 +50,21 @@ const resultIndex = (home: number, away: number): 0 | 1 | 2 => home > away ? 0 :
 const mean = (values: number[]): number | null => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 const rounded = (value: number | null, digits = 4): number | null => value === null ? null : Number(value.toFixed(digits));
 
-function brier(row: EvaluatedPrediction): number {
+export function brierScore(row: EvaluatedPrediction): number {
   const actual = resultIndex(row.actualHome, row.actualAway);
   const probabilities = [row.pHome, row.pDraw, row.pAway];
   return probabilities.reduce((sum, probability, index) => sum + (probability - (index === actual ? 1 : 0)) ** 2, 0);
 }
 
-function isCorrect(row: EvaluatedPrediction): boolean {
+export function isCorrectPrediction(row: EvaluatedPrediction): boolean {
   const probabilities = [row.pHome, row.pDraw, row.pAway];
   return probabilities.indexOf(Math.max(...probabilities)) === resultIndex(row.actualHome, row.actualAway);
 }
 
 const breakdown = (rows: EvaluatedPrediction[]): EvaluationBreakdown => ({
   matches: rows.length,
-  brier: rounded(mean(rows.map(brier)))!,
-  resultAccuracy: rounded(mean(rows.map((row) => isCorrect(row) ? 1 : 0)))!,
+  brier: rounded(mean(rows.map(brierScore)))!,
+  resultAccuracy: rounded(mean(rows.map((row) => isCorrectPrediction(row) ? 1 : 0)))!,
 });
 
 function groupedBreakdown(rows: EvaluatedPrediction[], key: (row: EvaluatedPrediction) => string): Record<string, EvaluationBreakdown> {
@@ -81,7 +81,7 @@ function calibrationError(rows: EvaluatedPrediction[]): number | null {
     const key = Math.min(9, Math.floor(confidence * 10));
     const bin = bins.get(key) ?? { confidence: 0, correct: 0, count: 0 };
     bin.confidence += confidence;
-    bin.correct += isCorrect(row) ? 1 : 0;
+    bin.correct += isCorrectPrediction(row) ? 1 : 0;
     bin.count++;
     bins.set(key, bin);
   }
@@ -109,11 +109,11 @@ export function evaluatePredictions(rows: EvaluatedPrediction[]): ModelMetrics {
   return {
     modelVersion: MODEL_VERSION,
     matches: rows.length,
-    brier: rounded(mean(rows.map(brier))),
+    brier: rounded(mean(rows.map(brierScore))),
     logLoss: rounded(mean(actualProbabilities.map((probability) => -Math.log(Math.max(1e-12, probability))))),
     rankedProbabilityScore: rounded(mean(rps)),
     calibrationError: rounded(calibrationError(rows)),
-    resultAccuracy: rounded(mean(rows.map((row) => isCorrect(row) ? 1 : 0))),
+    resultAccuracy: rounded(mean(rows.map((row) => isCorrectPrediction(row) ? 1 : 0))),
     exactScoreRate: rounded(mean(rows.map((row) => row.predictedHome === row.actualHome && row.predictedAway === row.actualAway ? 1 : 0))),
     goalMae: rounded(mean(rows.map((row) => (Math.abs(row.predictedHome - row.actualHome) + Math.abs(row.predictedAway - row.actualAway)) / 2))),
     fifaFavoriteAccuracy: rounded(mean(ranked.map((row) => {
@@ -127,8 +127,8 @@ export function evaluatePredictions(rows: EvaluatedPrediction[]): ModelMetrics {
     }),
     brazil: {
       matches: brazilRows.length,
-      brier: rounded(mean(brazilRows.map(brier))),
-      resultAccuracy: rounded(mean(brazilRows.map((row) => isCorrect(row) ? 1 : 0))),
+      brier: rounded(mean(brazilRows.map(brierScore))),
+      resultAccuracy: rounded(mean(brazilRows.map((row) => isCorrectPrediction(row) ? 1 : 0))),
       goalBias: rounded(mean(brazilBias)),
     },
   };
