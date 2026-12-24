@@ -1,5 +1,5 @@
 import { cacheGet, cachePut, recordOperationalEvent } from "./db.ts";
-import type { WcEvent, TimelineItem, Player, LineupPlayer, EventStat, TableRow, CardEvent, IntensityBucket } from "./types.ts";
+import { isFinishedStatus, type WcEvent, type TimelineItem, type Player, type LineupPlayer, type EventStat, type TableRow, type CardEvent, type IntensityBucket } from "./types.ts";
 
 const FIFA_BASE = "https://api.fifa.com/api/v3";
 const FIFA_COMPETITION_ID = "17";
@@ -1037,6 +1037,5 @@ export function isLive(e: WcEvent): boolean {
 }
 
 export function isFinished(e: WcEvent): boolean {
-  const s = (e.strStatus ?? "").toUpperCase();
-  return ["FT", "AET", "PEN", "MATCH FINISHED"].includes(s);
+  return isFinishedStatus(e);
 }

@@ -5,6 +5,7 @@ import { postTournamentProjection } from "./engine.ts";
 import { isFinished, mergedSeasonEvents } from "./sportsdb.ts";
 import { fmtScorers, postTopScorers, topScorers } from "./scorers.ts";
 import { fmtCards, postTopCards, topCards } from "./cards.ts";
+import { fmtPenalties, loadShootouts, postPenalties } from "./penalties.ts";
 import { buildMatchDigest, analyzeMatch, fmtAnalysis, postMatchAnalysis } from "./analysis.ts";
 import { fmtVenues, postVenues, venueTable } from "./venues.ts";
 import { findTeamId, fmtSquad, postSquad } from "./squad.ts";
@@ -34,7 +35,7 @@ function todayBRT(): string {
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
-const USAGE = "commands: menu [date] | track | homologate [date|forecast|full|telegram-dry-run] [--send] | predict <H> <A> | champion | forecast [--send] | metrics | performance [team] [--send] | brazil | 2030 [--send] | status | scorers [--send] | cards [--send] | venues [--send] | squad <team> [--send] | trivia [--send] | goaltimes [--send] | live [--send] | highlights [--send] | h2h <A> <B> [--send] | streaks [--send] | confederations [--send] | info [--send] | details <team> | analysis <team> [--send] | standings [--send] | bracket [--send] | news [topic] [--send] | table [league] [--send] | selecao [--send]";
+const USAGE = "commands: menu [date] | track | homologate [date|forecast|full|telegram-dry-run] [--send] | predict <H> <A> | champion | forecast [--send] | metrics | performance [team] [--send] | brazil | 2030 [--send] | status | scorers [--send] | cards [--send] | penalties [--send] | venues [--send] | squad <team> [--send] | trivia [--send] | goaltimes [--send] | live [--send] | highlights [--send] | h2h <A> <B> [--send] | streaks [--send] | confederations [--send] | info [--send] | details <team> | analysis <team> [--send] | standings [--send] | bracket [--send] | news [topic] [--send] | table [league] [--send] | selecao [--send]";
 
 switch (cmd) {
   case undefined:
@@ -171,6 +172,13 @@ switch (cmd) {
   case "cards": {
     if (rest[0] === "--send") { await postTopCards(); console.log("Cards sent."); break; }
     console.log(fmtCards(await topCards()));
+    break;
+  }
+  case "penalties":
+  case "penaltis":
+  case "shootouts": {
+    if (rest[0] === "--send") { await postPenalties(); console.log("Penalties sent."); break; }
+    console.log(fmtPenalties(await loadShootouts()));
     break;
   }
   case "analysis":
