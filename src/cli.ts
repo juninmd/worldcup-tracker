@@ -35,7 +35,7 @@ function todayBRT(): string {
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
-const USAGE = "commands: menu [date] | track | homologate [date|forecast|full|telegram-dry-run] [--send] | predict <H> <A> | champion | forecast [--send] | metrics | performance [team] [--send] | brazil | 2030 [--send] | status | scorers [--send] | cards [--send] | penalties [--send] | venues [--send] | squad <team> [--send] | trivia [--send] | goaltimes [--send] | live [--send] | highlights [--send] | h2h <A> <B> [--send] | streaks [--send] | confederations [--send] | info [--send] | details <team> | analysis <team> [--send] | standings [--send] | bracket [--send] | news [topic] [--send] | table [league] [--send] | selecao [--send]";
+const USAGE = "commands: menu [date] | track | homologate [date|forecast|full|telegram-dry-run] [--send] | predict <H> <A> | champion | forecast [--send] | metrics | performance [team] [--send] | brazil | 2030 [--send] | status | scorers [--send] | cards [--send] | penalties [--send] | upsets [team] [--send] | venues [--send] | squad <team> [--send] | trivia [--send] | goaltimes [--send] | live [--send] | highlights [--send] | h2h <A> <B> [--send] | streaks [--send] | confederations [--send] | info [--send] | details <team> | analysis <team> [--send] | standings [--send] | bracket [--send] | news [topic] [--send] | table [league] [--send] | selecao [--send]";
 
 switch (cmd) {
   case undefined:
@@ -283,6 +283,31 @@ switch (cmd) {
       break;
     }
     console.log(fmtPerformanceBoard(await loadPerformanceBoard()));
+    break;
+  }
+  case "upsets":
+  case "zebras":
+  case "surpresas": {
+    const { fmtTeamUpsets, fmtUpsetBoard, loadTeamUpsets, loadUpsets, postUpsets } = await import("./upsets.ts");
+    const send = rest.includes("--send");
+    const q = rest.filter((r) => r !== "--send").join(" ").trim();
+    if (send) {
+      try {
+        await postUpsets(q || undefined);
+        console.log(q ? `Upsets sent: ${q}` : "Upsets board sent.");
+      } catch (err) {
+        console.error((err as Error).message);
+        process.exitCode = 1;
+      }
+      break;
+    }
+    if (q) {
+      const report = await loadTeamUpsets(q);
+      if (!report) { console.error(`no team matching "${q}" in finished matches`); process.exitCode = 1; break; }
+      console.log(fmtTeamUpsets(report));
+      break;
+    }
+    console.log(fmtUpsetBoard(await loadUpsets()));
     break;
   }
   case "2030":

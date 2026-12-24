@@ -37,6 +37,7 @@ camisa e resumo do jogador**, e comparação **expectativa × realidade** no fim
 - 🏆 **Central de Ligas & Tabelas** — classificação completa em tempo real via FotMob (jogos, vitórias, empates, derrotas, saldo de gols e pontos) das principais ligas e Eliminatórias da Copa.
 - 📐 **Métricas do modelo** — snapshots pré-jogo imutáveis + backtest temporal sem leakage; Brier, Log Loss, RPS, calibração, acurácia, placar exato, MAE, fase, faixa de confiança e viés do Brasil. Baseline de odds fica `n/d` porque o feed FIFA não fornece mercado.
 - 📈 **Desempenho vs modelo por seleção** — ranking de quem superou ou ficou abaixo dos pontos esperados pelo modelo (`3×P(vitória) + P(empate)` antes de cada jogo), com raio-X jogo a jogo de qualquer seleção: campanha, gols, Brier, acerto e expectativa por partida.
+- 🎲 **Zebras e surpresas** — ranking das maiores surpresas da Copa pelo backtest temporal sem vazamento: vitórias de azarão, empates que derrubaram favoritos, probabilidade do resultado real, favorito do modelo e índice de surpresa (`1 − P(resultado real)`), com recorte por seleção.
 - 🩺 **Saúde operacional e painel de fontes** — taxa de erro e latência p95 das últimas 24h por subsistema (FIFA, FotMob, Telegram, Poll). Alerta automaticamente no Telegram caso uma fonte registre ≥ 5 falhas consecutivas (alerta único por incidente, sem spam) e emite aviso de recuperação quando o serviço normaliza.
 
 > **Transparência:** o ranking exibido é o snapshot oficial FIFA de 11/06/2026. Elo, qualidade de elenco, xG e chances claras são derivados internos do tracker e são rotulados como estimativas. Quando o feed FIFA não oferece o chaveamento, qualquer fallback é marcado como heurístico e não oficial.
@@ -107,6 +108,7 @@ bun run src/cli.ts simulate               # simulação do mata-mata (alias: sim
 bun run src/cli.ts oracle [--send]        # oráculo da chave com IA (alias: oraculo)
 bun run src/cli.ts metrics                # métricas de produção + backtest temporal sem leakage
 bun run src/cli.ts performance [team] [--send] # desempenho por seleção vs modelo (alias: desempenho, retrospectiva)
+bun run src/cli.ts upsets [team] [--send] # maiores zebras e surpresas do modelo (alias: zebras, surpresas)
 bun run src/cli.ts brazil                 # raio-X estatístico do Brasil (alias: brasil)
 bun run src/cli.ts 2030 [--send]          # ciclo da Copa 2030 (alias: ciclo)
 bun run src/cli.ts status                 # SLOs, cache, painel de saúde das fontes e incidentes (alias: ops, saude)
@@ -193,6 +195,7 @@ src/
   analysis.ts   análise da partida com IA (LiteLLM do cluster) + mapa de calor de intensidade
   metrics.ts    Brier/Log Loss/RPS/calibração/backtest temporal e recorte do Brasil
   teamperformance.ts desempenho esperado x real por seleção (ranking e raio-X jogo a jogo)
+  upsets.ts     zebras e surpresas do modelo jogo a jogo (ranking e recorte por seleção)
   brazil.ts     métricas agregadas da campanha brasileira
   homologation.ts gates de homologação (FIFA/forecast/telegram dry-run)
   operations.ts saúde do polling/FIFA/Telegram, cache, heartbeat e alertas

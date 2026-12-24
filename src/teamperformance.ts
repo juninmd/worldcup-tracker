@@ -103,7 +103,7 @@ export function teamPerformances(rows: EvaluatedPrediction[]): TeamPerformance[]
       a.team.localeCompare(b.team));
 }
 
-function resolveTeam(rows: EvaluatedPrediction[], query: string): string | null {
+export function resolveTeam(rows: EvaluatedPrediction[], query: string): string | null {
   const teams = [...new Set(rows.flatMap((row) => [canonicalTeam(row.home), canonicalTeam(row.away)]))];
   const q = canonicalTeam(query).toLowerCase();
   const exact = teams.find((team) => team.toLowerCase() === q);
