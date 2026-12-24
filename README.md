@@ -18,6 +18,7 @@ camisa e resumo do jogador**, e comparação **expectativa × realidade** no fim
 - 📈 **Estatísticas oficiais derivadas da timeline FIFA** — finalizações, escanteios, faltas e cartões com barra comparativa.
 - 🥇 **Artilharia** — ranking de gols da edição (trata gol contra).
 - 🟨 **Cartões** — ranking de cartões amarelos/vermelhos da edição, por jogador.
+- 🥅 **Disputas de pênalti** — todas as decisões por pênaltis da edição (placar, cobranças, classificado) e campanha de cada seleção nas disputas.
 - 🧠 **Análise da partida com IA** — o LiteLLM do cluster lê os dados oficiais (placar, estatísticas,
   gols, cartões, substituições, VAR, intensidade por período e titulares), lista todas as estatísticas e acontecimentos,
   adiciona chances claras inferidas por posição do chute, xG estimado (pré-jogo/modelo,
@@ -89,6 +90,7 @@ bun run src/cli.ts champion               # ranking de favoritos ao título (std
 bun run src/cli.ts forecast [--send]      # simulação grupos + mata-mata + campeão
 bun run src/cli.ts scorers [--send]       # artilharia (stdout, ou envia ao canal)
 bun run src/cli.ts cards [--send]         # ranking de cartões da edição (stdout, ou envia ao canal)
+bun run src/cli.ts penalties [--send]     # decisões por pênaltis e campanha nas disputas (alias: penaltis, shootouts)
 bun run src/cli.ts venues [--send]        # público por estádio (alias: estadios)
 bun run src/cli.ts squad <team> [--send]  # elenco oficial FIFA (alias: elenco)
 bun run src/cli.ts trivia [--send]        # curiosidades do elenco (alias: curiosidades)
@@ -175,6 +177,7 @@ src/
   details.ts    escalação, estatísticas e substituições/VAR
   scorers.ts    artilharia da edição
   cards.ts      ranking de cartões da edição
+  penalties.ts  decisões por pênaltis e campanha nas disputas
   goaltimes.ts  distribuição de gols por faixa de minuto
   h2h.ts        confronto direto entre seleções
   streaks.ts    sequências atuais (vitórias, invencibilidade, gols)

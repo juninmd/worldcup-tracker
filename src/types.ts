@@ -132,3 +132,9 @@ export interface MatchOutcome {
   away: number;
   result: "H" | "D" | "A";
 }
+
+const FINISHED_STATUSES = new Set(["FT", "AET", "PEN", "MATCH FINISHED"]);
+
+export function isFinishedStatus(event: Pick<WcEvent, "strStatus">): boolean {
+  return FINISHED_STATUSES.has((event.strStatus ?? "").toUpperCase());
+}

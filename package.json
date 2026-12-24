@@ -13,6 +13,7 @@
     "homologate": "bun run src/cli.ts homologate",
     "scorers": "bun run src/cli.ts scorers",
     "cards": "bun run src/cli.ts cards",
+    "penalties": "bun run src/cli.ts penalties",
     "analysis": "bun run src/cli.ts analysis",
     "metrics": "bun run src/cli.ts metrics",
     "performance": "bun run src/cli.ts performance",
