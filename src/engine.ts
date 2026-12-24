@@ -21,7 +21,7 @@ import { canonicalTeam } from "./elo.ts";
 import { postStandings } from "./standings.ts";
 import { eventDetail, eventStats, eventsByDay, lineup } from "./sportsdb.ts";
 import { writeFile } from "node:fs/promises";
-import { fmtTournamentProjection, fmtTournamentSurprises, tournamentProjection } from "./tournament.ts";
+import { championLabel, fmtTournamentProjection, fmtTournamentSurprises, isTournamentDecided, tournamentProjection } from "./tournament.ts";
 import { fmtSimulation, simulateKnockout } from "./simulate.ts";
 import { brazilMetrics, brazilNegativeIncidents, fmtBrazilMetrics } from "./brazil.ts";
 import { brazilFixtures } from "./sportsdb.ts";
@@ -70,9 +70,7 @@ export async function postDailyMenu(date: string): Promise<void> {
   // and the 9 bonus sections) is stale and just spams the channel about a Cup
   // that already ended. Short-circuit to a lightweight countdown + Seleção agenda.
   const projection = await tournamentProjection();
-  const finalRound = projection.knockout.at(-1);
-  const tournamentOver = finalRound?.[0]?.round === "Final" && !!finalRound[0]?.real;
-  if (tournamentOver) {
+  if (isTournamentDecided(projection)) {
     await postPostTournamentDigest();
     return;
   }
@@ -209,10 +207,11 @@ async function postAnalysisCharts(
 
 export async function postTournamentProjection(pre?: Awaited<ReturnType<typeof tournamentProjection>>): Promise<void> {
   const projection = pre ?? await tournamentProjection();
+  const champion = `${championLabel(projection).toLowerCase()}: ${projection.champion}`;
   const circle = tournamentCircleChartUrl(projection);
-  if (circle) await sendPhoto(circle, `⭕ Chaveamento em círculos — Copa 2026 · campeão previsto: ${projection.champion}`);
+  if (circle) await sendPhoto(circle, `⭕ Chaveamento em círculos — Copa 2026 · ${champion}`);
   const chart = tournamentFlameChartUrl(projection);
-  if (chart) await sendPhoto(chart, `🔥 Chama da Copa 2026 — campeão previsto: ${projection.champion}`);
+  if (chart) await sendPhoto(chart, `🔥 Chama da Copa 2026 — ${champion}`);
   await sendMessage(fmtTournamentProjection(projection));
 
   // Who over/under-performed vs their FIFA seed (silent until the KO is decided).
@@ -222,6 +221,8 @@ export async function postTournamentProjection(pre?: Awaited<ReturnType<typeof t
   // Brazil eliminated → data-grounded post-mortem (best-effort: LLM may be down).
   await postBrazilPostMortem(projection).catch((err) =>
     console.error("brazil post-mortem failed:", (err as Error).message));
+
+  if (isTournamentDecided(projection)) return; // title odds and the bracket oracle have nothing left to predict
 
   const { all, table } = await ratingsNow();
   const sim = simulateKnockout(projection, table, all);

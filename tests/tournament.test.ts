@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { knownTeams, playerQuality, fifaRank } from "../src/elo.ts";
-import { WORLD_CUP_GROUPS, fmtTournamentProjection, isKnockoutFixture, knockoutRoundName, selectTournamentChampion } from "../src/tournament.ts";
+import { WORLD_CUP_GROUPS, fmtTournamentProjection, isKnockoutFixture, isTournamentDecided, knockoutRoundName, selectTournamentChampion } from "../src/tournament.ts";
 import { isKnockoutEvent } from "../src/standings.ts";
 import type { WcEvent } from "../src/types.ts";
 
@@ -101,4 +101,21 @@ test("fmtTournamentProjection: completed groups show final qualification state",
   expect(out).toContain("Fase de grupos — classificação final");
   expect(out).toContain("❌3.");
   expect(out).not.toContain("classificados esperados");
+});
+
+test("fmtTournamentProjection: once the final is real nothing is called a forecast", () => {
+  const final = (real: boolean) => ({
+    round: "Final", home: "A1", away: "B1", winner: "A1", real,
+    prediction: { homeGoals: 2, awayGoals: 1, pHome: 0.6, pDraw: 0.2, pAway: 0.2 },
+  }) as Parameters<typeof fmtTournamentProjection>[0]["knockout"][number][number];
+  const p = (real: boolean) => ({ generatedAt: "", groups: new Map(), qualifiers: [], knockout: [[final(real)]], champion: "A1", brazilPath: [] });
+  expect(isTournamentDecided(p(false))).toBe(false);
+  expect(isTournamentDecided(p(true))).toBe(true);
+  expect(isTournamentDecided({ knockout: [] })).toBe(false);
+  expect(fmtTournamentProjection(p(false))).toContain("Campeão previsto");
+  const done = fmtTournamentProjection(p(true));
+  expect(done).toContain("CHAVE FINAL — Copa 2026 encerrada");
+  expect(done).toContain("🏆 *Campeão:*");
+  expect(done).not.toContain("previsto");
+  expect(done).not.toContain("PROJETADA");
 });
