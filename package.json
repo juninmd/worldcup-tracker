@@ -17,6 +17,7 @@
     "analysis": "bun run src/cli.ts analysis",
     "metrics": "bun run src/cli.ts metrics",
     "performance": "bun run src/cli.ts performance",
+    "upsets": "bun run src/cli.ts upsets",
     "brazil": "bun run src/cli.ts brazil",
     "status": "bun run src/cli.ts status",
     "news": "bun run src/cli.ts news",
