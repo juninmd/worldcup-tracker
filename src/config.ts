@@ -1,3 +1,5 @@
+import { ExpectedError } from "./errors.ts";
+
 function opt(name: string, env: NodeJS.ProcessEnv = process.env): string {
   return env[name] ?? "";
 }
@@ -15,8 +17,8 @@ export function requireTelegram(
 ): { token: string; chat: string } {
   const token = opt("TELEGRAM_BOT_TOKEN", env);
   const chat = opt("TELEGRAM_CHAT_ID", env);
-  if (!token) throw new Error("Missing env var: TELEGRAM_BOT_TOKEN");
-  if (!chat) throw new Error("Missing env var: TELEGRAM_CHAT_ID");
+  if (!token) throw new ExpectedError("Missing env var: TELEGRAM_BOT_TOKEN");
+  if (!chat) throw new ExpectedError("Missing env var: TELEGRAM_CHAT_ID");
   return { token, chat };
 }
 
