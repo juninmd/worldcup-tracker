@@ -21,7 +21,7 @@ import { postTournamentInfo, fmtTournamentInfo } from "./tourneyinfo.ts";
 import { tournamentInfo } from "./sportsdb.ts";
 import { postDetails } from "./details.ts";
 import { fmtCurrentStandings, fmtKnockout, postStandings, postKnockout } from "./standings.ts";
-import { fmtTournamentProjection, tournamentProjection } from "./tournament.ts";
+import { fmtTournamentProjection, isTournamentDecided, tournamentProjection } from "./tournament.ts";
 import { homologateForecast, homologateFull, homologateTelegramDryRun } from "./homologation.ts";
 import { buildLeakFreeBacktest, evaluatePredictions, fmtModelMetrics } from "./metrics.ts";
 import { evaluatedPredictionSnapshots, settlePredictionSnapshot } from "./db.ts";
@@ -242,6 +242,10 @@ switch (cmd) {
     const { table, all } = await ratingsNow();
     const teams = [...new Set(all.flatMap((e) => [e.strHomeTeam, e.strAwayTeam]))];
     const projection = await tournamentProjection();
+    if (isTournamentDecided(projection)) {
+      console.log(`Copa encerrada. Campeão: ${projection.champion}`);
+      break;
+    }
     const { simulateKnockout } = await import("./simulate.ts");
     const simulation = simulateKnockout(projection, table, all);
     const odds = bracketAwareChampionForecast(championForecast(table, teams), simulation?.title ?? null);

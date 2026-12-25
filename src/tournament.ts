@@ -555,13 +555,24 @@ function matchLine(m: ProjectedMatch, perspective?: string): string {
   );
 }
 
+/** The final has a real result: the Cup is history, nothing about it is a forecast any more. */
+export function isTournamentDecided(p: Pick<TournamentProjection, "knockout">): boolean {
+  const final = p.knockout.at(-1)?.[0];
+  return final?.round === "Final" && !!final.real;
+}
+
+/** "Campeão" once the final is a real result, "Campeão previsto" while it is the model's call. */
+export const championLabel = (p: Pick<TournamentProjection, "knockout">): string =>
+  isTournamentDecided(p) ? "Campeão" : "Campeão previsto";
+
 export function fmtTournamentProjection(p: TournamentProjection): string {
+  const decided = isTournamentDecided(p);
   const lines: string[] = [
-    `🔥 *CHAVE PROJETADA — Copa 2026*`,
-    `_Modelo interno ${MODEL_VERSION}: Elo treinado · ranking FIFA ${FIFA_RANK_AS_OF} · índice manual de elenco · resultados · desfalques_`,
+    decided ? `🏁 *CHAVE FINAL — Copa 2026 encerrada*` : `🔥 *CHAVE PROJETADA — Copa 2026*`,
+    decided ? `_Resultados reais; o que não chegou no feed aparece marcado como projeção_` : `_Modelo interno ${MODEL_VERSION}: Elo treinado · ranking FIFA ${FIFA_RANK_AS_OF} · índice manual de elenco · resultados · desfalques_`,
     `_Fonte do chaveamento: ${p.bracketSource === "heuristic-fallback" ? "fallback heurístico (não oficial)" : "FIFA"}_`,
     ``,
-    `🏆 *Campeão previsto:* ${flag(p.champion)} *${p.champion}*`,
+    `🏆 *${championLabel(p)}:* ${flag(p.champion)} *${p.champion}*`,
     ``,
   ];
 
@@ -571,7 +582,7 @@ export function fmtTournamentProjection(p: TournamentProjection): string {
     const eliminated = lastBrazilMatch?.real && canonicalTeam(lastBrazilMatch.winner) !== "Brazil";
     lines.push(eliminated
       ? `🇧🇷 *CAMPANHA DO BRASIL — encerrada nas ${lastBrazilMatch.round}*`
-      : `🇧🇷 *CAMINHO DO BRASIL — projeção completa*`);
+      : decided ? `🇧🇷 *CAMPANHA DO BRASIL*` : `🇧🇷 *CAMINHO DO BRASIL — projeção completa*`);
     for (const m of p.brazilPath) {
       const isBrazilHome = canonicalTeam(m.home) === "Brazil";
       const pBrazil = isBrazilHome ? m.prediction.pHome : m.prediction.pAway;

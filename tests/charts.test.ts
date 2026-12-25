@@ -55,3 +55,13 @@ test("standingsChartUrl: best eight thirds are green and eliminated thirds are g
   expect(colors[config.data.labels.indexOf("A3")]).toBe("#16a34a");
   expect(colors[config.data.labels.indexOf("L3")]).toBe("#94a3b8");
 });
+
+test("tournamentFlameChartUrl: the champion is a forecast until the final is a real result", () => {
+  const title = (real: boolean) => {
+    const final = [match("Final", "Brazil", "France", "Brazil", real)];
+    return decodeURIComponent(tournamentFlameChartUrl({ ...projection, knockout: [projection.knockout[0]!, final] })!.split("graph=")[1]!);
+  };
+  expect(title(false)).toContain("Campeão previsto: Brazil");
+  expect(title(true)).toContain("Campeão: Brazil");
+  expect(title(true)).not.toContain("previsto");
+});

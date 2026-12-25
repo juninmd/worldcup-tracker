@@ -1,7 +1,7 @@
 import type { Scorer } from "./scorers.ts";
 import type { CardTally } from "./cards.ts";
 import type { TableRow, IntensityBucket } from "./types.ts";
-import type { TournamentProjection } from "./tournament.ts";
+import { championLabel, type TournamentProjection } from "./tournament.ts";
 import type { ChampionOdds } from "./champion.ts";
 import { byGroup, qualificationStatuses } from "./standings.ts";
 import { flag } from "./format.ts";
@@ -324,7 +324,7 @@ export function tournamentFlameChartUrl(p: TournamentProjection): string | null 
     "graph [rankdir=LR, bgcolor=white, pad=0.25, nodesep=0.35, ranksep=0.65];",
     'node [shape=box, style="rounded,filled", fontname="Arial", fontsize=16, color="#f97316", fillcolor="#fff7ed"];',
     'edge [color="#fb923c", arrowsize=0.7];',
-    `title [shape=plain, label="🔥 Chama da Copa 2026\\nCampeão previsto: ${esc(p.champion)}"];`,
+    `title [shape=plain, label="🔥 Chama da Copa 2026\\n${championLabel(p)}: ${esc(p.champion)}"];`,
   ];
   for (const [ri, round] of p.knockout.entries()) {
     lines.push(`{ rank=same; r${ri} [shape=plain, label="${esc(round[0]?.round ?? "Rodada")}"];`);

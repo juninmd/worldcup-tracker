@@ -4,6 +4,10 @@ Acompanhamento em tempo real da **Copa do Mundo 2026** com entregas no Telegram:
 expectativa de placar antes do jogo, alertas de gol minuto-a-minuto com **foto,
 camisa e resumo do jogador**, e comparação **expectativa × realidade** no fim.
 
+> **A Copa 2026 acabou.** O projeto segue como arquivo e base para 2030: `forecast`, `champion` e `info` mostram o
+> resultado final e a contagem para a próxima Copa, e o menu diário vira agenda da Seleção e ciclo 2030. Previsão e
+> alerta ao vivo só voltam a ter função com jogos novos no feed da FIFA.
+
 **Stack:** Bun + TypeScript. **Dados oficiais:** FIFA API/site (`api.fifa.com`, Copa do Mundo 2026 `IdCompetition=17`, `IdSeason=285023`).
 
 ## Recursos
