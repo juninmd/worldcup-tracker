@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { requireTelegram } from "../src/config.ts";
+import { recordOperationalEvent } from "../src/db.ts";
 import { describeFailure, ExpectedError } from "../src/errors.ts";
 import { getJson } from "../src/sportsdb.ts";
 
@@ -20,6 +21,8 @@ test("a FIFA API out of reach says so, with the host and the cause kept", async 
   expect(err).toBeInstanceOf(ExpectedError);
   expect(err?.message).toContain("api.fifa.com");
   expect((err?.cause as Error).message).toBe("Unable to connect");
+  // data/wc.db outlives the run: five errors in a row would raise the outage alert of operations.test.ts
+  recordOperationalEvent({ subsystem: "fifa", operation: path, outcome: "ok", latencyMs: 0 });
 });
 
 test("a missing Telegram setting is an expected failure", () => {
