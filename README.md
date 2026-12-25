@@ -10,6 +10,18 @@ camisa e resumo do jogador**, e comparação **expectativa × realidade** no fim
 
 **Stack:** Bun + TypeScript. **Dados oficiais:** FIFA API/site (`api.fifa.com`, Copa do Mundo 2026 `IdCompetition=17`, `IdSeason=285023`).
 
+## Como são os relatórios
+
+Saídas reais do programa, as mesmas que vão para o Telegram com `--send`:
+
+| Zebras da Copa (`upsets`) | Desempenho contra o modelo (`performance`) |
+| :---: | :---: |
+| ![Ranking das maiores surpresas da Copa 2026](docs/evidence/upsets-report.png) | ![Seleções acima e abaixo dos pontos esperados](docs/evidence/performance-vs-model-board.png) |
+
+| Decisões por pênaltis (`penalties`) | Contagem e marcos de 2030 (`info` e `2030`) |
+| :---: | :---: |
+| ![Placar das quatro disputas de pênaltis](docs/evidence/penalty-shootouts.png) | ![Dias até a Copa de 2030, sedes e marcos do ciclo](docs/evidence/cycle-2030.png) |
+
 ## Recursos
 
 - 🔮 **Expectativa de placar** — modelo interno versionado (Elo treinado + Poisson/Dixon-Coles) → placar provável e probabilidades 1X2. Ranking FIFA e índice manual de elenco aparecem separados.
@@ -147,7 +159,7 @@ Higiene aplicada em todos os workflows:
 - Nenhuma action de terceiros inline: todos os jobs chamam reusable workflows `@main`; qualquer action futura de terceiro deve ser fixada por SHA de 40 caracteres com a tag em comentário.
 - `comments-scan` roda apenas por evento e `workflow_dispatch`, preservando o custo de Actions (sem cron semanal).
 
-## Evidências
+## Evidências de CI
 
 Registro visual das validações e guardrails do repositório:
 
