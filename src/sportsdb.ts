@@ -20,7 +20,7 @@ function ttlFor(path: string): number {
   return 20_000;
 }
 
-async function getJson<T>(cachePath: string, url: string): Promise<T> {
+export async function getJson<T>(cachePath: string, url: string): Promise<T> {
   const started = Date.now();
   const observe = (outcome: "ok" | "cache" | "stale" | "error") =>
     recordOperationalEvent({ subsystem: "fifa", operation: cachePath, outcome, latencyMs: Date.now() - started });
