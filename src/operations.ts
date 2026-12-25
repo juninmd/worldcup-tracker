@@ -24,7 +24,8 @@ export interface RuntimeStatus {
   cache: { entries: number; newestAgeMs: number | null };
   heartbeatAgeSeconds: number | null;
   heartbeatStale: boolean;
-  delivery: DeliveryAudit;
+  /** null: the FIFA calendar it is checked against could not be read. */
+  delivery: DeliveryAudit | null;
 }
 
 async function deliveryAudit(): Promise<DeliveryAudit> {
@@ -60,7 +61,7 @@ export async function runtimeStatus(windowHours = 24): Promise<RuntimeStatus> {
     cache: cacheSummary(),
     heartbeatAgeSeconds,
     heartbeatStale: heartbeatAgeSeconds === null || heartbeatAgeSeconds > idleInterval * 3,
-    delivery: await deliveryAudit(),
+    delivery: await deliveryAudit().catch(() => null), // this report is read exactly when a source is down
   };
 }
 
@@ -76,7 +77,9 @@ export function fmtOperationalStatus(status: RuntimeStatus): string {
     `Cache fresco: *${op.cacheHits}* · fallback stale *${op.staleFallbacks}* · entradas *${status.cache.entries}* · dado mais novo *${age(status.cache.newestAgeMs)}*`,
     `Latência após detecção/requisição: *p50 ${op.latencyP50Ms ?? "n/d"}ms · p95 ${op.latencyP95Ms ?? "n/d"}ms*`,
     `Heartbeat: *${status.heartbeatAgeSeconds === null ? "ausente" : `${status.heartbeatAgeSeconds}s`}* ${status.heartbeatStale ? "❌ stale" : "✅ fresco"}`,
-    `Alertas de gol: *${status.delivery.postedGoals}/${status.delivery.expectedGoals}* em ${status.delivery.trackedMatches} jogos · *${status.delivery.missingGoals} alerta(s) de gol pendente(s)* · duplicatas *${status.delivery.duplicateKeys}*`,
+    status.delivery
+      ? `Alertas de gol: *${status.delivery.postedGoals}/${status.delivery.expectedGoals}* em ${status.delivery.trackedMatches} jogos · *${status.delivery.missingGoals} alerta(s) de gol pendente(s)* · duplicatas *${status.delivery.duplicateKeys}*`
+      : "Alertas de gol: *n/d* (calendário da FIFA indisponível)",
   ];
   lines.push(`\n📊 *Fontes & Subsistemas:*`);
   for (const [name, slice] of Object.entries(op.bySubsystem)) {

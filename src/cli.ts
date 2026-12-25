@@ -29,6 +29,13 @@ import { brazilMetrics, fmtBrazilMetrics } from "./brazil.ts";
 import { checkSourceHealthAlerts, fmtOperationalStatus, runtimeStatus } from "./operations.ts";
 import { TOPIC_CONFIG } from "./news.ts";
 import { LEAGUES_CONFIG } from "./leagues.ts";
+import { describeFailure } from "./errors.ts";
+
+// Bun prints the source around the throw, which says nothing to who only typed a command.
+process.on("uncaughtException", (err) => {
+  console.error(describeFailure(err));
+  process.exit(1);
+});
 
 function todayBRT(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });

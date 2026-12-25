@@ -23,3 +23,9 @@ test("fmtOperationalStatus: exposes SLO signals without claiming end-to-end late
   expect(out).toContain("Latência após detecção");
   expect(out).not.toContain("FIFA→Telegram");
 });
+
+test("fmtOperationalStatus: the report survives an outage of the source it is about", () => {
+  const out = fmtOperationalStatus({ ...status, delivery: null });
+  expect(out).toContain("Alertas de gol: *n/d*");
+  expect(out).toContain("TELEGRAM");
+});

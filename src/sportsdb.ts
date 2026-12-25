@@ -1,4 +1,5 @@
 import { cacheGet, cachePut, recordOperationalEvent } from "./db.ts";
+import { ExpectedError } from "./errors.ts";
 import { isFinishedStatus, type WcEvent, type TimelineItem, type Player, type LineupPlayer, type EventStat, type TableRow, type CardEvent, type IntensityBucket } from "./types.ts";
 
 const FIFA_BASE = "https://api.fifa.com/api/v3";
@@ -36,7 +37,8 @@ async function getJson<T>(cachePath: string, url: string): Promise<T> {
     } catch (err) {
       if (hit) { observe("stale"); return JSON.parse(hit.body) as T; }
       observe("error");
-      throw err;
+      const reason = (err as Error).name === "TimeoutError" ? "não respondeu a tempo" : "não foi alcançada";
+      throw new ExpectedError(`a API da FIFA ${reason} (${new URL(url).host}) e não há cópia salva desta consulta. Confira a rede e tente de novo.`, { cause: err });
     }
     if (res.ok) {
       const text = await res.text();
@@ -50,7 +52,7 @@ async function getJson<T>(cachePath: string, url: string): Promise<T> {
     }
     if (hit) { observe("stale"); return JSON.parse(hit.body) as T; }
     observe("error");
-    throw new Error(`FIFA ${res.status} on ${url}`);
+    throw new ExpectedError(`FIFA ${res.status} on ${url}`);
   }
 }
 
