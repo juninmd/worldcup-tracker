@@ -1,6 +1,6 @@
 # AGENTS.md
 
-World Cup tracker: Bun + TypeScript CLI that pulls football data (FIFA, FotMob, SportsDB, news), computes predictions and standings, renders cards and charts, and sends updates to Telegram. Docs in pt-BR.
+World Cup tracker: Bun + TypeScript CLI that pulls football data (FIFA, FotMob, ge.globo RSS), computes predictions and standings, renders cards and charts, and sends updates to Telegram. Docs in pt-BR. The 2026 cup is over: the project is its archive and the base for 2030, so check what a change does with no live match.
 
 ## Stack
 
@@ -20,23 +20,25 @@ bun run src/cli.ts homologate full          # FIFA data contract (see HOMOLOGATI
 bun run src/cli.ts homologate telegram-dry-run   # Telegram formatting, no real send
 ```
 
-Package scripts: `menu`, `track`, `predict`, `champion`, `forecast`, `homologate`, `scorers`, `cards`, `analysis`, `metrics`, `brazil`, `status`, `news`, `table`, `selecao`, `test`. Each runs `src/cli.ts <name>`.
+`bun run src/cli.ts --help` lists every command. Without `--send` a report only prints; `menu`, `track` and `details` always send.
 
 Release gate: `HOMOLOGATION.md` lists the gate in order: `bunx tsc --noEmit`, `bun test`, `homologate full`, `homologate telegram-dry-run`. CI (`validate.yml`) runs the reusable validation from `juninmd/base-actions`.
 
 ## Structure
 
 - `src/cli.ts`: command dispatch. `src/config.ts`, `src/paths.ts`, `src/types.ts`: shared setup.
-- Data sources: `fotmob.ts`, `sportsdb.ts`, `news.ts`, `live.ts`, `injuries.ts`, `venues.ts`, `leagues.ts`.
-- Domain: `engine.ts`, `elo.ts`, `predict.ts`, `simulate.ts`, `tournament.ts`, `cycle.ts`, `cycle2030.ts`, `standings.ts`, `analysis.ts`, `metrics.ts`, `scorers.ts`, `cards.ts`, `h2h.ts`, `oracle.ts`.
-- Presentation: `format.ts`, `charts.ts`, `cards.ts`, `trivia.ts`, `telegram.ts`.
+- Data sources: `sportsdb.ts` (the FIFA API client, despite its name), `fotmob.ts`, `news.ts`, `leagues.ts`.
+- Model: `elo.ts`, `predict.ts`, `simulate.ts`, `champion.ts`, `tournament.ts`, `injuries.ts`, `cycle.ts`, `metrics.ts`.
+- Reports, one file per command (load, `fmt...`, `post...`): `scorers.ts`, `cards.ts`, `penalties.ts`, `upsets.ts`, `teamperformance.ts`, `brazil.ts`, `selecao.ts`, `cycle2030.ts` and others. The README has the whole map.
+- Orchestration and delivery: `engine.ts` (menu, live loop, replay), `format.ts`, `charts.ts` (QuickChart), `telegram.ts`.
 - Persistence and state: `db.ts`, `state.ts`, `operations.ts`.
 - Validation: `homologation.ts`. Tests: `tests/`.
 - `REFERENCES.md`: reference material for the data.
 
 ## Conventions
 
-- Tests live in `tests/`, named after the module they cover.
+- Tests live in `tests/`, named after the module they cover. They need no network, but share `data/wc.db`: a local run of `status` or `track` with FIFA failing can break `operations.test.ts`. Delete `data/wc.db` if that happens.
+- A new report prints without `--send`, exits 1 on bad usage, and enters `USAGE` in `src/cli.ts` and the README list.
 - Docs are in pt-BR (`README.md`, `HOMOLOGATION.md`). Code identifiers are in English.
 
 ## Gotchas
